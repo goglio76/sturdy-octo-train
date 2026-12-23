@@ -1,0 +1,10 @@
+{
+  "name": "Mon stock de pallox",
+  "short_name": "Pallox",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f3",
+  "theme_color": "#183c2b",
+  "lang": "fr",
+  "description": "Gestion hors connexion des entrées et sorties de pallox par variété."
+}

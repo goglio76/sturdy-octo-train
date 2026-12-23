@@ -1,0 +1,28 @@
+MON STOCK DE PALLOX — VERSION iPHONE HORS CONNEXION
+
+Contenu :
+- index.html : application
+- manifest.webmanifest : paramètres d'installation
+- sw.js : cache hors connexion
+
+IMPORTANT :
+Pour installer une vraie icône web-app sur iPhone et garantir le démarrage hors réseau,
+les fichiers doivent être publiés une première fois sur une adresse HTTPS. Le service worker
+ne s'installe pas depuis un fichier local ouvert dans Fichiers. Une fois la page publiée,
+ouvrez-la une première fois dans Safari avec Internet, attendez le chargement, puis :
+Partager > Ajouter à l'écran d'accueil. Ouvrez ensuite l'icône une fois en ligne pour
+laisser le cache hors connexion se constituer. Testez ensuite en mode avion.
+
+Les données sont enregistrées localement dans IndexedDB sur cet iPhone et dans cette
+application web. Elles ne sont pas synchronisées. Dans l'onglet Sauvegarde :
+- Exporter une sauvegarde : fichier JSON complet à conserver dans Fichiers/iCloud Drive.
+- Exporter le tableau CSV : mouvements pour tableur.
+- Restaurer : réimporte un fichier JSON.
+
+Faites une sauvegarde JSON régulière. Ne supprimez pas les données Safari / du site.
+Si vous réinstallez l'application ou changez d'iPhone, restaurez le JSON.
+
+Cette version démarre avec les variétés Agria, Bintje, Fontane, Innovator, Mozart B,
+Mozart V, Caesar B, Caesar V et Amigo V. Ajoutez d'autres variétés depuis l'onglet Stock.
+Les mouvements historiques ne sont pas préchargés afin de ne pas reprendre
+d'éventuelles saisies de test de la maquette.

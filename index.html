@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mon stock pallox">
+<meta name="theme-color" content="#183c2b">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mon stock de pallox</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17231b;background:#f4f6f3}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:#183c2b;color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:2}
+h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#d9e8dd;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px 14px 38px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card,.panel{background:white;border:1px solid #e0e6df;border-radius:15px;padding:14px;margin-bottom:12px}
+.card small,.muted{color:#66736a;font-size:12px}.num{font-size:27px;font-weight:750;margin-top:5px}
+h2{font-size:17px;margin:2px 0 12px}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:13px;border:1px solid #cbd5cb;border-radius:10px;background:white;font-size:16px}
+button{border:0;border-radius:11px;padding:13px 15px;font-weight:700;font-size:15px;cursor:pointer}
+.primary{background:#1c6942;color:white;width:100%;margin-top:13px}
+.secondary{background:#eaf1eb;color:#17452e}
+.danger{background:#fff0ed;color:#9e2f21}
+.tabs{display:flex;gap:8px;margin:14px 0}
+.tabs button{flex:1;background:#e4eae4;color:#34443a}
+.tabs button.active{background:#183c2b;color:white}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:10px 5px;border-bottom:1px solid #edf0ec}
+th:first-child,td:first-child{text-align:left}
+.pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;background:#e8f3eb;color:#1c6942}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.move{display:flex;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid #edf0ec}
+.move:last-child{border:0}.move strong{font-size:14px}.move small{display:block;color:#69756c;margin-top:3px}
+.hidden{display:none!important}.hint{background:#fff8df;border:1px solid #f0df9e;padding:11px;border-radius:11px;font-size:12px;line-height:1.45}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{flex:1;min-width:130px}
+footer{text-align:center;color:#718076;font-size:11px;padding:8px}
+</style>
+</head>
+<body>
+<header><h1>Mon stock de pallox</h1><p>Entrées · sorties · stock par variété</p></header>
+<main>
+<div class="cards">
+ <div class="card"><small>Stock actuel</small><div class="num" id="totalStock">0</div><small>pallox</small></div>
+ <div class="card"><small>Mouvements enregistrés</small><div class="num" id="totalMoves">0</div><small>opérations</small></div>
+ <div class="card"><small>Total des entrées</small><div class="num" id="totalIn">0</div></div>
+ <div class="card"><small>Total des sorties</small><div class="num" id="totalOut">0</div></div>
+</div>
+
+<div class="tabs">
+ <button class="active" data-tab="movement">Mouvement</button>
+ <button data-tab="stock">Stock</button>
+ <button data-tab="history">Historique</button>
+ <button data-tab="backup">Sauvegarde</button>
+</div>
+
+<section id="movement" class="panel">
+<h2>Enregistrer une entrée ou une sortie</h2>
+<label for="kind">Type de mouvement</label>
+<select id="kind"><option>Entrée</option><option>Sortie</option></select>
+<label for="variety">Variété</label>
+<select id="variety"></select>
+<label for="qty">Nombre de pallox</label>
+<input id="qty" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 25">
+<label for="date">Date</label>
+<input id="date" type="date">
+<button class="primary" id="saveMove">Enregistrer le mouvement</button>
+<p class="muted" id="available"></p>
+</section>
+
+<section id="stock" class="panel hidden">
+<h2>Stock par variété</h2>
+<table><thead><tr><th>Variété</th><th>Entrées</th><th>Sorties</th><th>Stock</th></tr></thead><tbody id="stockRows"></tbody></table>
+<div class="row" style="margin-top:14px">
+ <input id="newVariety" placeholder="Nouvelle variété" aria-label="Nouvelle variété">
+ <button class="secondary" id="addVariety">Ajouter</button>
+</div>
+<p class="muted">Le stock est calculé automatiquement : entrées moins sorties.</p>
+</section>
+
+<section id="history" class="panel hidden">
+<h2>Historique des mouvements</h2>
+<label for="historyFilter">Filtrer</label>
+<select id="historyFilter"><option value="Tous">Tous les mouvements</option><option>Entrée</option><option>Sortie</option></select>
+<div id="historyRows"></div>
+<p class="muted">Pour corriger une erreur, supprime le mouvement concerné. Le stock sera recalculé.</p>
+</section>
+
+<section id="backup" class="panel hidden">
+<h2>Sauvegarder et restaurer</h2>
+<div class="hint"><strong>Important :</strong> les données sont enregistrées sur cet iPhone, dans ce navigateur. Fais régulièrement une copie de sauvegarde et conserve-la dans l’app Fichiers ou iCloud Drive. Ne supprime pas les données du navigateur sans avoir exporté une copie.</div>
+<div class="actions" style="margin-top:13px">
+ <button class="secondary" id="exportJson">Exporter une sauvegarde</button>
+ <button class="secondary" id="exportCsv">Exporter le tableau CSV</button>
+</div>
+<label for="restoreFile">Restaurer une sauvegarde JSON</label>
+<input id="restoreFile" type="file" accept=".json,application/json">
+<p class="muted">La restauration remplace les données actuellement présentes sur cet appareil. Fais d’abord une sauvegarde si nécessaire.</p>
+</section>
+
+<footer>Application locale · Aucune donnée envoyée à un serveur</footer>
+</main>
+<script>
+const DB_NAME='pallox-stock-db', DB_VERSION=1;
+let db, data={varieties:['Agria','Bintje','Fontane','Innovator','Mozart B','Mozart V','Caesar B','Caesar V','Amigo V'],moves:[]};
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+$('date').value=today();
+
+function openDB(){return new Promise((resolve,reject)=>{
+ const req=indexedDB.open(DB_NAME,DB_VERSION);
+ req.onupgradeneeded=()=>{const d=req.result; if(!d.objectStoreNames.contains('state'))d.createObjectStore('state');};
+ req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+});}
+function readState(){return new Promise((resolve,reject)=>{
+ const tx=db.transaction('state','readonly'),r=tx.objectStore('state').get('main');
+ r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);
+});}
+function writeState(){return new Promise((resolve,reject)=>{
+ const tx=db.transaction('state','readwrite');tx.objectStore('state').put(data,'main');
+ tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+});}
+function totals(v){const ms=data.moves.filter(m=>m.variety===v);const ins=ms.filter(m=>m.kind==='Entrée').reduce((s,m)=>s+m.qty,0);const outs=ms.filter(m=>m.kind==='Sortie').reduce((s,m)=>s+m.qty,0);return {ins,outs,stock:ins-outs};}
+function sum(kind){return data.moves.filter(m=>m.kind===kind).reduce((s,m)=>s+m.qty,0);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function render(){
+ $('totalIn').textContent=sum('Entrée');$('totalOut').textContent=sum('Sortie');$('totalStock').textContent=sum('Entrée')-sum('Sortie');$('totalMoves').textContent=data.moves.length;
+ const old=$('variety').value;
+ $('variety').innerHTML=data.varieties.map(v=>`<option>${esc(v)}</option>`).join('');
+ if(data.varieties.includes(old))$('variety').value=old;
+ $('stockRows').innerHTML=data.varieties.map(v=>{const t=totals(v);return `<tr><td>${esc(v)}</td><td>${t.ins}</td><td>${t.outs}</td><td><strong>${t.stock}</strong></td></tr>`;}).join('')||'<tr><td colspan="4">Aucune variété</td></tr>';
+ const filter=$('historyFilter').value;
+ const moves=[...data.moves].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).filter(m=>filter==='Tous'||m.kind===filter);
+ $('historyRows').innerHTML=moves.map(m=>`<div class="move"><div><strong>${esc(m.variety)}</strong><small>${m.date} · ${m.kind}</small></div><div style="text-align:right"><strong>${m.kind==='Entrée'?'+':'−'}${m.qty}</strong><br><button class="danger" style="padding:6px 9px;margin-top:5px;font-size:11px" data-delete="${m.id}">Supprimer</button></div></div>`).join('')||'<p class="muted">Aucun mouvement enregistré.</p>';
+ $('available').textContent='Stock disponible pour '+$('variety').value+' : '+(totals($('variety').value).stock)+' pallox';
+}
+$('saveMove').onclick=async()=>{
+ const kind=$('kind').value,variety=$('variety').value,qty=Number($('qty').value),date=$('date').value;
+ if(!variety||!Number.isInteger(qty)||qty<1||!date){alert('Vérifie la variété, la quantité et la date.');return;}
+ if(kind==='Sortie'&&qty>totals(variety).stock){alert('Sortie impossible : le stock de cette variété est insuffisant.');return;}
+ data.moves.push({id:Date.now(),kind,variety,qty,date});await writeState();$('qty').value='';await render();alert('Mouvement enregistré.');
+};
+$('variety').onchange=render;
+$('addVariety').onclick=async()=>{
+ const v=$('newVariety').value.trim();if(!v)return;
+ if(data.varieties.some(x=>x.toLowerCase()===v.toLowerCase())){alert('Cette variété existe déjà.');return;}
+ data.varieties.push(v);$('newVariety').value='';await writeState();await render();
+};
+$('historyFilter').onchange=render;
+$('historyRows').onclick=async e=>{
+ const id=Number(e.target.dataset.delete);if(!id)return;
+ if(!confirm('Supprimer ce mouvement ? Le stock sera recalculé.'))return;
+ data.moves=data.moves.filter(m=>m.id!==id);await writeState();await render();
+};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
+ ['movement','stock','history','backup'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));
+});
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+$('exportJson').onclick=()=>download(new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...data},null,2)],{type:'application/json'}),'sauvegarde-pallox-'+today()+'.json');
+$('exportCsv').onclick=()=>{
+ const rows=[['Date','Mouvement','Variété','Nombre de pallox'],...data.moves.map(m=>[m.date,m.kind,m.variety,m.qty])];
+ const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'mouvements-pallox-'+today()+'.csv');
+};
+$('restoreFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed.varieties)||!Array.isArray(parsed.moves))throw Error();
+ if(!confirm('Remplacer les données actuelles par cette sauvegarde ?'))return;
+ data={varieties:parsed.varieties,moves:parsed.moves};await writeState();await render();alert('Sauvegarde restaurée.');
+ }catch(err){alert('Fichier de sauvegarde invalide.');}
+ e.target.value='';
+};
+(async()=>{
+ try{db=await openDB();const saved=await readState();if(saved)data=saved;await render();}
+ catch(e){alert('Le stockage local est indisponible dans ce navigateur. Ouvre l’application dans Safari depuis son adresse web sécurisée.');}
+ if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body></html>
