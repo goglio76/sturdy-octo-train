@@ -66,6 +66,10 @@ footer{text-align:center;color:#718076;font-size:11px;padding:8px}
 <select id="variety"></select>
 <label for="qty">Nombre de pallox</label>
 <input id="qty" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 25">
+<div id="exitNameWrap" class="hidden">
+<label for="exitName">Nom de sortie (facultatif)</label>
+<input id="exitName" type="text" maxlength="100" placeholder="Ex. Client Dupont, usine, coopérative">
+</div>
 <label for="date">Date</label>
 <input id="date" type="date">
 <button class="primary" id="saveMove">Enregistrer le mouvement</button>
@@ -135,14 +139,24 @@ async function render(){
  $('stockRows').innerHTML=data.varieties.map(v=>{const t=totals(v);return `<tr><td>${esc(v)}</td><td>${t.ins}</td><td>${t.outs}</td><td><strong>${t.stock}</strong></td></tr>`;}).join('')||'<tr><td colspan="4">Aucune variété</td></tr>';
  const filter=$('historyFilter').value;
  const moves=[...data.moves].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).filter(m=>filter==='Tous'||m.kind===filter);
- $('historyRows').innerHTML=moves.map(m=>`<div class="move"><div><strong>${esc(m.variety)}</strong><small>${m.date} · ${m.kind}</small></div><div style="text-align:right"><strong>${m.kind==='Entrée'?'+':'−'}${m.qty}</strong><br><button class="danger" style="padding:6px 9px;margin-top:5px;font-size:11px" data-delete="${m.id}">Supprimer</button></div></div>`).join('')||'<p class="muted">Aucun mouvement enregistré.</p>';
+ $('historyRows').innerHTML=moves.map(m=>`<div class="move"><div><strong>${esc(m.variety)}</strong><small>${m.date} · ${m.kind}${m.kind==='Sortie'&&m.exitName?' · Nom : '+esc(m.exitName):''}</small></div><div style="text-align:right"><strong>${m.kind==='Entrée'?'+':'−'}${m.qty}</strong><br><button class="danger" style="padding:6px 9px;margin-top:5px;font-size:11px" data-delete="${m.id}">Supprimer</button></div></div>`).join('')||'<p class="muted">Aucun mouvement enregistré.</p>';
  $('available').textContent='Stock disponible pour '+$('variety').value+' : '+(totals($('variety').value).stock)+' pallox';
 }
+function updateExitNameVisibility(){
+ const isExit=$('kind').value==='Sortie';
+ $('exitNameWrap').classList.toggle('hidden',!isExit);
+ if(!isExit)$('exitName').value='';
+}
+$('kind').onchange=updateExitNameVisibility;
+updateExitNameVisibility();
 $('saveMove').onclick=async()=>{
  const kind=$('kind').value,variety=$('variety').value,qty=Number($('qty').value),date=$('date').value;
+ const exitName=$('exitName').value.trim();
  if(!variety||!Number.isInteger(qty)||qty<1||!date){alert('Vérifie la variété, la quantité et la date.');return;}
  if(kind==='Sortie'&&qty>totals(variety).stock){alert('Sortie impossible : le stock de cette variété est insuffisant.');return;}
- data.moves.push({id:Date.now(),kind,variety,qty,date});await writeState();$('qty').value='';await render();alert('Mouvement enregistré.');
+ const move={id:Date.now(),kind,variety,qty,date};
+ if(kind==='Sortie'&&exitName)move.exitName=exitName;
+ data.moves.push(move);await writeState();$('qty').value='';$('exitName').value='';await render();alert('Mouvement enregistré.');
 };
 $('variety').onchange=render;
 $('addVariety').onclick=async()=>{
@@ -163,7 +177,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 $('exportJson').onclick=()=>download(new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...data},null,2)],{type:'application/json'}),'sauvegarde-pallox-'+today()+'.json');
 $('exportCsv').onclick=()=>{
- const rows=[['Date','Mouvement','Variété','Nombre de pallox'],...data.moves.map(m=>[m.date,m.kind,m.variety,m.qty])];
+ const rows=[['Date','Mouvement','Variété','Nombre de pallox','Nom de sortie'],...data.moves.map(m=>[m.date,m.kind,m.variety,m.qty,m.kind==='Sortie'?(m.exitName||''):'' ])];
  const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'mouvements-pallox-'+today()+'.csv');
 };
